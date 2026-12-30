@@ -141,42 +141,33 @@ jobs:
       - name: chmod gradlew
         run: chmod +x gradlew
 
-      - name: Restore signing material
+      - name: Build signed release APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          AVBOX_VERSION: ${{ needs.resolve.outputs.version }}
         run: |
           set -euo pipefail
-          for pair in \
-            "RELEASE_KEYSTORE_BASE64=$KEYSTORE_BASE64" \
-            "RELEASE_STORE_PASSWORD=$STORE_PASSWORD" \
-            "RELEASE_KEY_ALIAS=$KEY_ALIAS" \
-            "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"; do
-            k="${pair%%=*}"
-            [ -n "${pair#*=}" ] || { echo "::error::缺少签名配置 $k（请在仓库 Settings → Secrets and variables → Actions 中配置）"; exit 1; }
+          for name in KEYSTORE_BASE64 \
+            ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD \
+            ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS \
+            ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::缺少签名配置：$name"; exit 1; }
           done
 
-          echo "::add-mask::$STORE_PASSWORD"
-          echo "::add-mask::$KEY_PASSWORD"
-          KEYSTORE="$RUNNER_TEMP/app-release.jks"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
-          test -s "$KEYSTORE" || { echo "::error::RELEASE_KEYSTORE_BASE64 解码失败"; exit 1; }
-          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null < /dev/null
-          ls -l "$KEYSTORE"
+          umask 077
+          SIGNING_DIR="$(mktemp -d "$RUNNER_TEMP/reelharbor-signing.XXXXXXXX")"
+          trap 'rm -rf -- "$SIGNING_DIR"' EXIT
+          export ORG_GRADLE_PROJECT_RELEASE_STORE_FILE="$SIGNING_DIR/release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ORG_GRADLE_PROJECT_RELEASE_STORE_FILE"
+          unset KEYSTORE_BASE64
+          keytool -list -keystore "$ORG_GRADLE_PROJECT_RELEASE_STORE_FILE" \
+            -storepass:env ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD \
+            -alias "$ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS" >/dev/null </dev/null
 
-          {
-            echo "ORG_GRADLE_PROJECT_RELEASE_STORE_FILE=$KEYSTORE"
-            echo "ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
-            echo "ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS=$KEY_ALIAS"
-            echo "ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
-
-      - name: Build release APK
-        env:
-          AVBOX_VERSION: ${{ needs.resolve.outputs.version }}
-        run: ./gradlew assembleRelease "-PavboxVersion=$AVBOX_VERSION" --no-daemon --stacktrace
+          ./gradlew :app:assembleRelease "-PavboxVersion=$AVBOX_VERSION" --no-daemon --no-configuration-cache --stacktrace
 
       - name: Rename & verify APK
         shell: bash
@@ -184,17 +175,15 @@ jobs:
           AVBOX_VERSION: ${{ needs.resolve.outputs.version }}
         run: |
           set -euo pipefail
-          SRC=app/build/outputs/apk/release/AVBox_release.apk
+          SRC=app/build/outputs/apk/release/ReelHarbor_release.apk
           test -f "$SRC" || { echo "::error::未找到 $SRC"; exit 1; }
 
-          OUT="AVBox_${AVBOX_VERSION}_arm64-v8a.apk"
+          OUT="ReelHarbor_${AVBOX_VERSION}_arm64-v8a.apk"
           cp "$SRC" "$OUT"
 
           APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort -r | head -n1)"
-          echo "apksigner: $APKSIGNER"
-          if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs "$OUT" || { echo "::error::APK 签名校验失败"; exit 1; }
-          fi
+          test -x "$APKSIGNER" || { echo "::error::找不到可执行的 apksigner"; exit 1; }
+          "$APKSIGNER" verify --print-certs "$OUT" || { echo "::error::APK 签名校验失败"; exit 1; }
           echo "size: $(du -h "$OUT" | cut -f1)"
           {
             echo '## 校验和 (SHA-256)'
@@ -208,7 +197,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: avbox-apk
-          path: AVBox_*_arm64-v8a.apk
+          path: ReelHarbor_*_arm64-v8a.apk
           if-no-files-found: error
 
   desktop:
@@ -368,7 +357,7 @@ jobs:
           set -euo pipefail
           cd dist
 
-          if ! ls AVBox_*_arm64-v8a.apk > /dev/null 2>&1; then
+          if ! ls ReelHarbor_*_arm64-v8a.apk > /dev/null 2>&1; then
             echo "::error::APK 产物缺失"; exit 1
           fi
           if ! ls AVBox_*_win-x64.zip > /dev/null 2>&1; then
@@ -379,9 +368,9 @@ jobs:
             echo '## 待发布产物'
             echo ''
             echo '```'
-            ls -1 AVBox_*
+            ls -1 ReelHarbor_*_arm64-v8a.apk AVBox_*_win-x64.zip
             echo ''
-            sha256sum AVBox_*
+            sha256sum ReelHarbor_*_arm64-v8a.apk AVBox_*_win-x64.zip
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -442,7 +431,9 @@ jobs:
           target_commitish: main
           tag_name: ${{ needs.resolve.outputs.tag }}
           name: ${{ needs.resolve.outputs.tag }}
-          files: dist/AVBox_*
+          files: |
+            dist/ReelHarbor_*_arm64-v8a.apk
+            dist/AVBox_*_win-x64.zip
           prerelease: ${{ github.event.inputs.prerelease == 'true' }}
           fail_on_unmatched_files: true
           overwrite_files: true

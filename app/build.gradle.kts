@@ -6,6 +6,35 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val releaseSigningKeys = listOf(
+    "RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD"
+)
+val releaseSigningValues = releaseSigningKeys.associateWith { providers.gradleProperty(it).orNull }
+val missingReleaseSigningKeys = releaseSigningKeys.filter { releaseSigningValues[it].isNullOrBlank() }
+val releaseKeystore = releaseSigningValues["RELEASE_STORE_FILE"]
+    ?.takeUnless { it.isBlank() }
+    ?.let { rootProject.file(it) }
+
+val validateReleaseSigningInputs by tasks.registering {
+    group = "verification"
+    description = "Checks that Android release signing inputs are present."
+    doLast {
+        check(missingReleaseSigningKeys.isEmpty()) {
+            "Missing Android release signing properties: ${missingReleaseSigningKeys.joinToString()}. " +
+                "Set them using ORG_GRADLE_PROJECT_ environment variables or Gradle user properties."
+        }
+        check(releaseKeystore?.isFile == true && releaseKeystore.canRead()) {
+            "RELEASE_STORE_FILE must point to a readable keystore file."
+        }
+    }
+}
+
+tasks.matching {
+    it.name in setOf("assembleRelease", "bundleRelease", "packageRelease", "packageReleaseBundle", "signReleaseBundle")
+}.configureEach {
+    dependsOn(validateReleaseSigningInputs)
+}
+
 android {
     namespace = "com.github.avbox.osc"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -44,14 +73,12 @@ android {
     }
 
     signingConfigs {
-        val storeFilePath = project.findProperty("RELEASE_STORE_FILE") as String?
-        val storeFileResolved = storeFilePath?.let { rootProject.file(it) }
-        if (storeFileResolved != null && storeFileResolved.exists()) {
+        if (missingReleaseSigningKeys.isEmpty()) {
             create("release") {
-                storeFile = storeFileResolved
-                storePassword = project.findProperty("RELEASE_STORE_PASSWORD") as String?
-                keyAlias = project.findProperty("RELEASE_KEY_ALIAS") as String?
-                keyPassword = project.findProperty("RELEASE_KEY_PASSWORD") as String?
+                storeFile = releaseKeystore
+                storePassword = releaseSigningValues["RELEASE_STORE_PASSWORD"]
+                keyAlias = releaseSigningValues["RELEASE_KEY_ALIAS"]
+                keyPassword = releaseSigningValues["RELEASE_KEY_PASSWORD"]
             }
         }
     }
