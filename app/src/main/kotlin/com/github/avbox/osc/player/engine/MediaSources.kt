@@ -84,6 +84,7 @@ class MediaSources(
         return when (contentType) {
             C.TYPE_DASH -> DashMediaSource.Factory(factory).createMediaSource(mediaItem)
             C.TYPE_HLS -> HlsMediaSource.Factory(factory)
+                .setPlaylistParserFactory(HlsAdPlaylistParserFactory())
                 .setLoadErrorHandlingPolicy(HlsErrorHandlingPolicy())
                 .createMediaSource(mediaItem)
             else -> ProgressiveMediaSource.Factory(factory).createMediaSource(mediaItem)

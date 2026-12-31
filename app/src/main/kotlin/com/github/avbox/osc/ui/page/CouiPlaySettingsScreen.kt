@@ -152,6 +152,13 @@ fun CouiPlaySettingsScreen(
             )
             CouiSettingsDivider(startIndent = CouiPageDefaults.rowPadding)
             CouiSettingsSwitchRow(
+                title = stringResource(Res.string.settings_hls_ad_filter),
+                subtitle = stringResource(Res.string.settings_hls_ad_filter_subtitle),
+                checked = settings.hlsAdFilterEnabled,
+                onCheckedChange = actions.setHlsAdFilterEnabled,
+            )
+            CouiSettingsDivider(startIndent = CouiPageDefaults.rowPadding)
+            CouiSettingsSwitchRow(
                 title = stringResource(Res.string.settings_play_pip),
                 subtitle = stringResource(Res.string.settings_play_pip_subtitle),
                 checked = settings.pictureInPicture,

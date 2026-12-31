@@ -19,6 +19,7 @@ data class PlaybackSettingsSnapshot(
     val playCache: Boolean = false,
     val exoCacheSizeMb: Int = KVKeys.EXO_CACHE_SIZE_MB_DEFAULT,
     val preloadNextEpisode: Boolean = false,
+    val hlsAdFilterEnabled: Boolean = false,
     val preloadDuration: Int = KVKeys.PRELOAD_DURATION_DEFAULT,
     val anime4kEnabled: Boolean = false,
     val anime4kDeblur: Boolean = false,
@@ -118,6 +119,12 @@ object PlaybackSettingsStore {
             transform = { it.copy(preloadNextEpisode = value) },
         )
 
+    fun setHlsAdFilterEnabled(value: Boolean) =
+        slot.set(
+            persist = { KV.put(KVKeys.HLS_AD_FILTER_ENABLED, it.hlsAdFilterEnabled) },
+            transform = { it.copy(hlsAdFilterEnabled = value) },
+        )
+
     fun setPreloadDuration(value: Int) =
         slot.set(
             persist = { KV.put(KVKeys.PRELOAD_DURATION, it.preloadDuration) },
@@ -168,6 +175,7 @@ object PlaybackSettingsStore {
         playCache = KV.get(KVKeys.PLAY_CACHE, false),
         exoCacheSizeMb = KV.get(KVKeys.EXO_CACHE_SIZE_MB, KVKeys.EXO_CACHE_SIZE_MB_DEFAULT),
         preloadNextEpisode = KV.get(KVKeys.PRELOAD_NEXT_EPISODE, false),
+        hlsAdFilterEnabled = KV.get(KVKeys.HLS_AD_FILTER_ENABLED, false),
         preloadDuration = KV.get(KVKeys.PRELOAD_DURATION, KVKeys.PRELOAD_DURATION_DEFAULT),
         anime4kEnabled = KV.get(KVKeys.ANIME4K_ENABLED, false),
         anime4kDeblur = KV.get(KVKeys.ANIME4K_DEBLUR, false),

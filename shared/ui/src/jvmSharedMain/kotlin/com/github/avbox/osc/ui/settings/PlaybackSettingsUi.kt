@@ -15,6 +15,7 @@ data class PlaybackSettingsUi(
     val playCache: Boolean = false,
     val exoCacheSizeMb: Int = 512,
     val preloadNextEpisode: Boolean = false,
+    val hlsAdFilterEnabled: Boolean = false,
     val preloadDuration: Int = 60,
 )
 
@@ -33,5 +34,6 @@ data class PlaybackSettingsActions(
     val setPlayCache: (Boolean) -> Unit = {},
     val setExoCacheSizeMb: (Int) -> Unit = {},
     val setPreloadNextEpisode: (Boolean) -> Unit = {},
+    val setHlsAdFilterEnabled: (Boolean) -> Unit = {},
     val setPreloadDuration: (Int) -> Unit = {},
 )

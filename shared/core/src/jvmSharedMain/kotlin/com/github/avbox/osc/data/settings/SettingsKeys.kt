@@ -22,6 +22,7 @@ object SettingsKeys {
         KVKeys.PLAY_CACHE,
         KVKeys.EXO_CACHE_SIZE_MB,
         KVKeys.PRELOAD_NEXT_EPISODE,
+        KVKeys.HLS_AD_FILTER_ENABLED,
         KVKeys.PRELOAD_DURATION,
         KVKeys.SUBTITLE_TEXT_STYLE,
         KVKeys.SUBTITLE_TEXT_SIZE,

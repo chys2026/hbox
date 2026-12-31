@@ -19,6 +19,7 @@ internal fun PlaybackSettingsSnapshot.toUi(): PlaybackSettingsUi = PlaybackSetti
     playCache = playCache,
     exoCacheSizeMb = exoCacheSizeMb,
     preloadNextEpisode = preloadNextEpisode,
+    hlsAdFilterEnabled = hlsAdFilterEnabled,
     preloadDuration = preloadDuration,
 )
 
@@ -43,5 +44,6 @@ internal fun playbackSettingsActions(): PlaybackSettingsActions = PlaybackSettin
     setPlayCache = PlaybackSettingsStore::setPlayCache,
     setExoCacheSizeMb = PlaybackSettingsStore::setExoCacheSizeMb,
     setPreloadNextEpisode = PlaybackSettingsStore::setPreloadNextEpisode,
+    setHlsAdFilterEnabled = PlaybackSettingsStore::setHlsAdFilterEnabled,
     setPreloadDuration = PlaybackSettingsStore::setPreloadDuration,
 )

@@ -680,4 +680,6 @@
     <string name="window_close">Close</string>
     <string name="net_type_ethernet">Ethernet</string>
     <string name="net_type_mobile">Cellular</string>
+    <string name="settings_hls_ad_filter">HLS ad skipping</string>
+    <string name="settings_hls_ad_filter_subtitle">Skip explicitly marked ad breaks in on-demand playlists only</string>
 </resources>
