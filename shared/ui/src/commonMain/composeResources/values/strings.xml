@@ -681,5 +681,5 @@
     <string name="net_type_ethernet">有线</string>
     <string name="net_type_mobile">流量</string>
     <string name="settings_hls_ad_filter">HLS 去广告</string>
-    <string name="settings_hls_ad_filter_subtitle">仅跳过点播清单中明确标记的广告片段</string>
+    <string name="settings_hls_ad_filter_subtitle">按广告标记或分片路径识别点播广告</string>
 </resources>

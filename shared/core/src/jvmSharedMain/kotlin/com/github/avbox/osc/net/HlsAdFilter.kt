@@ -1,6 +1,21 @@
 package com.github.avbox.osc.net
 
+import java.net.URI
+
 object HlsAdFilter {
+    private val adDirectories = setOf("ad", "ads", "advert", "adverts", "advertising", "preroll", "midroll", "postroll")
+
+    private fun hasAdDirectory(segmentUri: String): Boolean {
+        val uri = try {
+            URI(segmentUri)
+        } catch (_: java.net.URISyntaxException) {
+            return false
+        }
+        if (uri.scheme != null && !uri.scheme.equals("https", true) && !uri.scheme.equals("http", true)) return false
+        val path = uri.normalize().rawPath ?: return false
+        return path.substringBeforeLast('/', "").split('/').any { it.lowercase() in adDirectories }
+    }
+
     fun filter(playlist: String): String {
         val lines = playlist.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
         if (lines.firstOrNull() != "#EXTM3U" || lines.lastOrNull() != "#EXT-X-ENDLIST") return playlist
@@ -26,7 +41,7 @@ object HlsAdFilter {
                 }
                 !line.startsWith('#') -> {
                     val tag = duration ?: return playlist
-                    if (inAd) {
+                    if (inAd || hasAdDirectory(line)) {
                         removed++
                         needsDiscontinuity = kept > 0
                     } else {

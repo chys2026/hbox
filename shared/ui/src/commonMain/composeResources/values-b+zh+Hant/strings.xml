@@ -681,5 +681,5 @@
     <string name="net_type_ethernet">有線</string>
     <string name="net_type_mobile">行動數據</string>
     <string name="settings_hls_ad_filter">HLS 去廣告</string>
-    <string name="settings_hls_ad_filter_subtitle">僅略過隨選播放清單中明確標記的廣告片段</string>
+    <string name="settings_hls_ad_filter_subtitle">依廣告標記或片段路徑識別隨選廣告</string>
 </resources>
